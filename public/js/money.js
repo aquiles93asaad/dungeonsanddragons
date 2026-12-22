@@ -43,10 +43,12 @@ function changeMoneyCoin(owner, key, delta){
   if(owner === 'group') updateOverview();
 }
 
+/* Regla de la casa: 1 oro = 100 plata (no 10 como en 5E). 10 cobre = 1 plata · 10 oro = 1 platino. */
+const SP_PER_GP = 100;
 /* Total convertido a SP para una idea rápida del valor */
 function getMoneyTotalSP(owner){
   const m = getMoney(owner);
-  return (m.cp/10) + m.sp + (m.gp*10) + (m.pp*100);
+  return (m.cp/10) + m.sp + (m.gp*SP_PER_GP) + (m.pp*SP_PER_GP*10);
 }
 
 function renderMoney(owner){
@@ -54,7 +56,7 @@ function renderMoney(owner){
   if(!el) return;
   const m = getMoney(owner);
   const totalSP = getMoneyTotalSP(owner);
-  const totalLabel = totalSP >= 100 ? (totalSP/10).toFixed(1)+' gp' : totalSP.toFixed(1)+' sp';
+  const totalLabel = totalSP >= SP_PER_GP ? (totalSP/SP_PER_GP).toFixed(2)+' gp' : totalSP.toFixed(1)+' sp';
   el.innerHTML = `
     <div class="money-row">
       ${COIN_TYPES.map(t => `
@@ -67,7 +69,7 @@ function renderMoney(owner){
           </div>
         </div>
       `).join('')}
-      <div class="money-total" title="Equivalencia: 10cp=1sp · 10sp=1gp · 10gp=1pp">
+      <div class="money-total" title="Equivalencia (regla de la casa): 10cp=1sp · 100sp=1gp · 10gp=1pp">
         Total: <strong>${totalLabel}</strong>
       </div>
     </div>
