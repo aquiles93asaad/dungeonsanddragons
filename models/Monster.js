@@ -21,6 +21,8 @@ const MonsterSchema = new Schema({
   notes:     String,
   hpCurrent: Number,
   showInLive: { type: Boolean, default: true },
+  locationIds: [String], // lugares donde se lo puede encontrar (CampaignLocation.id)
+  npcId:     String,   // ficha de combate de un NPC (Npc.id): aparece en "+ NPC" de la Sesión Live, no en "+ Monstruo"
 }, { timestamps: true });
 
 module.exports = model('Monster', MonsterSchema);

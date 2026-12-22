@@ -15,6 +15,10 @@ Al cargar o actualizar actos en `storyacts` (y `storychapters`), el contenido de
 - ✅ Sí incluir: qué pasó, quién actuó, qué aprendieron, momentos memorables, consecuencias narrativas.
 - Los números existen en las `sessions` (stream de la sesión live) — la Historia es la crónica, no el log de combate.
 
+### Regla: al cargar una sesión, TODO el detalle va en `sessions`
+- **`sessions`:** todos los detalles — cada tirada (quién, qué, resultado), cada conversación como nota `type:'conversation'` con sus `exchanges` (citas textuales de NPCs y personajes), como si se hubiera registrado en la Sesión Live. Narrativas como capítulos (`eventId` al evento) y el resto colgando con `narrativeId`.
+- **Eventos (`campaignevents`) e Historia (`storyacts`):** solo un resumen de lo importante.
+
 ---
 
 ## Grafo de conocimiento (graphify-out/)
@@ -404,7 +408,8 @@ El indicador de sesión (`#session-indicator`) arriba a la derecha muestra:
 1. **Evolución orgánica.** Los personajes aprenden features/hechizos por eventos narrativos, no por "subir de nivel automáticamente". El codex Nv 1-20 es un menú de posibilidades.
 2. **Subclases mezclables.** Un personaje puede tomar rasgos de varias subclases si la historia lo justifica.
 3. **El dado físico del jugador manda.** El loot, tiradas, etc. usan el dado real del jugador. La app asiste, el DM tiene la última palabra.
-4. **Reglas D&D 5E como base.** Spell slots, descansos, recursos por clase: todo RAW. House rules explícitas marcadas (ej: Esdas multi-escuela).
+4. **Reglas D&D 5E como base.** Spell slots, descansos, recursos por clase: todo RAW. House rules explícitas marcadas (ej: Esdas multi-escuela). **Monedas (regla de la casa): 1 oro = 100 plata** (10 cobre = 1 plata, 10 oro = 1 platino) — `SP_PER_GP` en `money.js`.
+5. **Cada personaje tiene un pecado y el mundo responde.** Boyd lujuria · Esdas soberbia e ira · Tyrell orgullo y deber · Rac gula · Relyo pereza · el grupo entero avaricia. Si no actúan como héroes, hay consecuencias (NPCs que reaccionan, puertas que se cierran). El Fell seduce por ese pecado; el collar de Saren lo amplifica. Detalle en el hilo `thread-pecados`.
 
 Los 5 personajes: **rac** (Bárbaro), **relyo** (Monje), **tyrell** (Paladín), **boyd** (Druida), **esdas** (Wizard). Nivel actual: 4 en mesa (en la base siguen en Nv 3 — ver Estado de la campaña).
 
@@ -412,17 +417,17 @@ Los 5 personajes: **rac** (Bárbaro), **relyo** (Monje), **tyrell** (Paladín), 
 
 ## Estado de la campaña
 
-- **Jugado hasta la Sesión 8** (11/09/2026). Todo lo jugado está cargado en la base: eventos (`campaignevents`), stream de cada sesión (`sessions` #1–#8), Historia (`storychapters`/`storyacts`, capítulos 1–8), NPCs, hilos, lugares, items e inventarios.
-- **Dónde están:** en Solmira, tras rechazar la invasión Fell (S7) y la muerte de Aldren Solmiren. Decidieron ir hacia Jabal Thalos pasando por **SolNeth**. Al amanecer siguiente a la S8 es el funeral de Aldren.
+- **Jugado hasta la Sesión 11** (11/12/2026). Todo lo jugado está cargado en la base: eventos (`campaignevents`), stream de cada sesión (`sessions` #1–#11), Historia (`storychapters`/`storyacts`, capítulos 1–11), NPCs, hilos, lugares, items e inventarios.
+- **Dónde están:** salieron de madrugada por la puerta norte de **SolNeth**, de donde los echaron (S11: ya no son bienvenidos, no son enemigos). Van con Zael rumbo noreste a buscar el río (el Hijo) y seguirlo contracorriente hasta su nacimiento en la Madre (Thalos): el acertijo del Tomo II, que Esdas ya puede leer. **Tyrell lleva el collar de Saren** (lo van a rotar). Relyo dejó su bastón con Sigrun en SolNeth.
 - **Main quest:** el ritual de las dos gemas para revertir el Fell. La de espacio y tiempo está en una mazmorra enana de Jabal Thalos; la de naturaleza, en la Ciudad del Oro, bajo el Lago del Oeste. Esdas tiene los dos tomos.
 - **Nivel 4:** subieron después de la pelea con Saren (S7/S8) pero **todavía no está aplicado en la base**, y nadie eligió su ASI/dote. Se aplica con "▲ Subir nivel grupal" (Sesión Live): cada hoja queda con la mejora de característica pendiente, que se elige debajo de los atributos.
 - **Subclases:** Esdas → Adivinación (`committedSchool: divination`). Relyo → Camino de la Sombra (registrado como hilo; la app no tiene campo de subclase de monje). Rac, Tyrell y Boyd: sin subclase todavía.
-- **Monedero:** el grupo tiene 55 de plata; Relyo, 8 de oro propios.
-- **Sesión Live:** antes de jugar la Sesión 9, verificar que el número en el header sea **9** (el navegador quedó en 8). Si el número ya está archivado, el header muestra un aviso con botón "Usar #N+1", y Finalizar pide confirmación explícita antes de sobrescribir una sesión archivada.
+- **Monedero:** el grupo tiene 3 de oro y 70 de plata (después de la S11).
+- **Sesión Live:** la S11 se cargó directo en `sessions` (desde los audios); el navegador tiene una Sesión Live #11 sin guardar con 2 notas — no finalizarla (sobrescribiría la archivada). Antes de jugar la S12, poner **12** en el header.
 
 **Fuente de verdad narrativa: la base de datos (MongoDB).** Los documentos de diseño viejos (`Ardaetheros_*_V1/V2.md`, Pendientes) se eliminaron por desactualizados. En `documentos/` quedan solo `EVOLUCION_PERSONAJES.md`, `dnd_campaign_v_1_worldbuilding_summary.md`, la guía de dados y los manuales de 5E.
 
-Las Sesiones 6, 7 y 8 no salieron de la Sesión Live: se reconstruyeron después (S6 desde audios resumidos, S7 desde el relato del DM, S8 desde la transcripción del audio). Las notas del stream de S7 y S8 están marcadas con `reconstructed: true`.
+Las Sesiones 6, 7, 8, 9, 10 (parte no-combate) y 11 no salieron de la Sesión Live: se reconstruyeron después (S6 desde audios resumidos, S7 desde el relato del DM, S8–S11 desde la transcripción de los audios con Whisper). Esas notas del stream están marcadas con `reconstructed: true`.
 
 ---
 
@@ -445,6 +450,9 @@ Las Sesiones 6, 7 y 8 no salieron de la Sesión Live: se reconstruyeron después
 `live.js` maneja `LIVE_SESSION = { meta, notes, combat, updatedAt }`. Persiste en localStorage (`ard_live_session`) y en MongoDB (`CampaignState.liveSession`, PUT `/api/state` con debounce de 1.5s, solo el DM). Al cargar gana la copia con `updatedAt` más nuevo — sobrevive a cambiar de dispositivo, borrar datos del navegador o reiniciar el server (el relay de Socket.IO es solo memoria).
 
 - **Combat tracker:** jugadores (HP desde hoja), monstruos (HP por instancia). Iniciativa, rounds, condiciones, buffs, HP temporales, death saves, stat block del monstruo desplegable.
+- **Por lugar:** "+ Monstruo del Bestiario" y "+ NPC" muestran primero (sección «📍 lugar») lo asociado al lugar del header (`meta.locationId`), sus lugares padre y sus sub-lugares; los selects de NPC de las conversaciones también (`liveLocScope`, `splitByLiveLoc`, `npcOptionsHTML`).
+- **NPCs en combate y bandos:** "+ NPC" agrega un NPC como combatiente `kind:'monster'` con `npcId` y `side` ('ally' | 'enemy'; por defecto hostil → enemigo, el resto aliado). La etiqueta en la tarjeta cambia el bando (`toggleCombatantSide`). Grupo = PJ + NPC aliados: aparecen en «Grupo y aliados» al elegir objetivo, se pueden curar y bufear; un NPC aliado que actúa ve primero a los enemigos (`isAllyNpc`, `isFoe`, `getAllyNpcs`).
+- **Fichas de combate de NPC:** viven en el Bestiario (`monsters`) con `npcId` (id `npc-<npcId>`; Saren usa su id original). Filtro "NPCs" en el Bestiario; no salen en "+ Monstruo", sí en "+ NPC", que toma sus stats, ataques y stat block. 45 fichas cargadas el 2026-12-22 (todos los NPCs vivos).
 - **Turnos:** `combat.currentId` = de quién es el turno (ordenado por iniciativa; se reordena al cambiar iniciativa o sumar combatientes). **Guardar una nota NO termina el turno** — lo hace "Fin de turno ▶". ⚔ abre el form para cualquiera en cualquier momento (reacciones, ataques de oportunidad), ⏭ saltea, ▶ da el turno fuera de orden.
 - **Economía de acciones** (recordatorio, no bloquea): cada nota registra acción / bonus / reacción / ataques en el combatiente (`turnUse`, `reactionUsed`). Saves y skill checks no gastan nada. Una acción de alguien que ya jugó su turno = reacción. Ataque Extra (Nv 5: Rac, Relyo, Tyrell) = 2 ataques → "Guardar + otro ataque".
 - **Estado por PJ** (`LIVE_SESSION.pcState[charId]`): buffs, HP temporales, death saves, CA manual, smite cargado, concentración fuera del tracker. Vive por personaje (no en el combatiente) → funciona fuera de combate. Monstruos: lo mismo en el propio combatiente.
@@ -495,7 +503,7 @@ El modal mueve el nodo real del DOM (no clona) → cualquier edición es la fuen
 ## Lugares: jerarquía, NPCs y eventos asociados (Campaña → Lugares)
 
 - **Jerarquía:** `CampaignLocation.parentId` ubica un lugar dentro de otro (la Taverna de Rollo, el Dar al-Mizan, el Hall Sunbound y la Alcaldía → Solmira; el camino directo → Valle Aethon; la torre vieja → el camino). Se edita con el select «Dentro de» de cada tarjeta (no ofrece el propio lugar ni sus sub-lugares, así no hay ciclos) y se guarda con 💾 como el resto de la tarjeta.
-- **Asociaciones:** `Npc.locationIds` y `CampaignEvent.locationIds` (arrays de `CampaignLocation.id`; un NPC puede estar en varios lugares, ej. Sakura). Se cargaron el 2026-11-06 a partir del texto de cada NPC/evento; backup previo en `documentos/backups/` (gitignored).
+- **Asociaciones:** `Npc.locationIds`, `Monster.locationIds` (2026-12-11) y `CampaignEvent.locationIds` (arrays de `CampaignLocation.id`; un NPC puede estar en varios lugares, ej. Sakura). Se cargaron el 2026-11-06 a partir del texto de cada NPC/evento; backup previo en `documentos/backups/` (gitignored).
 - **Modal del lugar** (botón 🔎 de la tarjeta, con contador 👤 NPCs · 📜 posibles): migas con los lugares padre, chips de los sub-lugares, NPCs (vivos primero, los † atenuados al final), eventos posibles (en curso / planificados / idea), «Ya ocurrió aquí» plegado y «Sin lugar fijo» (NPCs y eventos pendientes sin lugar: pueden pasar en cualquier lado, con «📍 Aquí» para asociarlos). Incluye lo de los sub-lugares, marcado «en <sub-lugar>» (clickeable). El DM asocia con «+ Asociar NPC/evento…» y quita con ✕ (solo lo directo); se guarda al instante con un PUT parcial `{locationIds}`.
 - Todo vive en `campaign.js` (`locGather`, `renderLocationModal`, `locAssociate`/`locDissociate`). La sección Campaña es solo DM, así que el modal puede mostrar eventos planificados.
 

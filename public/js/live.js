@@ -15,6 +15,7 @@ let combatStartNotes = '';
 
 let currentForm = null;            // {type, data} cuando hay un form abierto
 let currentMonsterPickerOpen = false;
+let currentNpcPickerOpen = false;
 
 /* ── HABILIDADES DE CLASE ───────────────────────────────────────────────────
    Mapa de habilidades disponibles por personaje (en nivel actual).
@@ -180,11 +181,17 @@ function getCombatant(id){
   return LIVE_SESSION.combat.participants.find(p=>p.id===id);
 }
 
-/* Objetivos de curación: todos los PJ, estén o no en el combat tracker (incluye caídos en HP 0). */
+/* ── BANDOS ── Los monstruos son enemigos; un NPC en combate puede ser aliado (side:'ally') o enemigo.
+   El grupo = los PJ + los NPC aliados. */
+function isAllyNpc(p){ return !!p && p.kind === 'monster' && p.side === 'ally'; }
+function isFoe(p){ return !!p && p.kind === 'monster' && p.side !== 'ally'; }
+function getAllyNpcs(){ return LIVE_SESSION.combat.participants.filter(p => isAllyNpc(p) && p.hp > 0); }
+
+/* Objetivos de curación: todos los PJ, estén o no en el combat tracker (incluye caídos en HP 0), y los NPC aliados. */
 function getHealTargets(){
   const inTracker = LIVE_SESSION.combat.participants.filter(p=>p.kind==='player');
   const outside = CHARS.filter(c => !inTracker.some(p=>p.refId===c)).map(c => getCombatant('pc:'+c));
-  return [...inTracker, ...outside];
+  return [...inTracker, ...outside, ...getAllyNpcs()];
 }
 function getAlivePlayers(){
   return LIVE_SESSION.combat.participants.filter(p=>p.kind==='player' && getCombatantHP(p)>0);
@@ -476,7 +483,7 @@ function actCombatant(id){
     };
     // Si el monstruo tiene un solo ataque, pre-seleccionarlo
     if(p.refId){
-      const monster = PRESET_MONSTERS.find(m=>m.id===p.refId);
+      const monster = monsterById(p.refId);
       if(monster && monster.attacks && monster.attacks.length === 1){
         selectMonsterAttack(0);
       }
@@ -601,12 +608,92 @@ function openPlayerPicker(){
 function openMonsterPicker(){
   if(!Array.isArray(MONSTERS) || MONSTERS.length===0){ alert('No hay monstruos en el Bestiario.'); return; }
   currentMonsterPickerOpen = true;
+  currentNpcPickerOpen = false;
   renderLive();
 }
 
 function closeMonsterPicker(){
   currentMonsterPickerOpen = false;
+  currentNpcPickerOpen = false;
   renderLive();
+}
+
+function openNpcPicker(){
+  if(!Array.isArray(NPCS) || NPCS.length===0){ alert('No hay NPCs cargados.'); return; }
+  currentNpcPickerOpen = true;
+  currentMonsterPickerOpen = false;
+  renderLive();
+}
+
+/* ── LUGAR ACTUAL: lo asociado al lugar del grupo aparece primero ──
+   Alcance = el lugar del header + los lugares que lo contienen + sus sub-lugares
+   (en la Taverna de Rollo también entran los de Solmira; en Jabal Thalos, los de la mazmorra). */
+function liveLocScope(){
+  const id = LIVE_SESSION.meta && LIVE_SESSION.meta.locationId;
+  const l = id && typeof locById === 'function' ? locById(id) : null;
+  if(!l) return null;
+  return { id, name: l.name, ids: new Set([id, ...locAncestors(l).map(a => a.id), ...locDescendantIds(id)]) };
+}
+/* Parte una lista (monstruos o NPCs, con locationIds) en {here, rest}; los del lugar exacto van primero */
+function splitByLiveLoc(list){
+  const scope = liveLocScope();
+  if(!scope) return { scope: null, here: [], rest: list };
+  const ids = x => Array.isArray(x.locationIds) ? x.locationIds : [];
+  const here = list.filter(x => ids(x).some(i => scope.ids.has(i)))
+    .sort((a, b) => (ids(a).includes(scope.id) ? 0 : 1) - (ids(b).includes(scope.id) ? 0 : 1));
+  return { scope, here, rest: list.filter(x => !here.includes(x)) };
+}
+const liveNpcIsDead = n => /†/.test((n && n.statusLabel) || '');
+function liveNpcsSorted(){
+  return (Array.isArray(NPCS) ? NPCS : []).slice()
+    .sort((a, b) => (liveNpcIsDead(a) - liveNpcIsDead(b)) || String(a.name||a.id).localeCompare(String(b.name||b.id), 'es'));
+}
+function defaultLiveNpcId(){
+  const { here } = splitByLiveLoc(liveNpcsSorted().filter(n => !liveNpcIsDead(n)));
+  return (here[0] && here[0].id) || NPC_IDS[0];
+}
+/* <option>s de NPCs: si hay lugar en el header, primero un grupo "📍 <lugar>", después el resto.
+   extra = opciones al final (Otro / Varios). npcLabel: prefijo "NPCs" en los grupos (cuando conviven con Personajes). */
+function npcOptionsHTML(selected, prefix, extra, npcLabel){
+  const opt = n => `<option value="${prefix}${n.id}" ${selected===prefix+n.id?'selected':''}>${liveEscape(n.name||n.id)}${liveNpcIsDead(n)?' †':''}</option>`;
+  const { scope, here, rest } = splitByLiveLoc(liveNpcsSorted());
+  const pre = npcLabel ? 'NPCs — ' : '';
+  if(!scope) return `<optgroup label="${npcLabel?'NPCs':'Todos'}">${rest.map(opt).join('')}${extra||''}</optgroup>`;
+  return (here.length ? `<optgroup label="${pre}📍 ${liveEscape(scope.name)}">${here.map(opt).join('')}</optgroup>` : '') +
+    `<optgroup label="${pre}${here.length ? 'Otros' : 'Ninguno asociado a ' + liveEscape(scope.name)}">${rest.map(opt).join('')}${extra||''}</optgroup>`;
+}
+
+/* NPC al combate: entra como combatiente tipo monstruo (usa el form de acción de monstruo/NPC).
+   Su ficha de combate vive en el Bestiario con `npcId` (o el mismo id, ej. Saren Maal): stats, ataques, stat block.
+   side: 'ally' (del lado del grupo) o 'enemy'. Por defecto: hostil → enemigo, el resto → aliado. */
+function npcBestiaryEntry(npcId){
+  return (Array.isArray(MONSTERS) && (MONSTERS.find(m => m.npcId === npcId) || MONSTERS.find(m => m.id === npcId))) || null;
+}
+function isNpcStatBlock(m){
+  return !!m && (!!m.npcId || (Array.isArray(NPCS) && NPCS.some(n => n.id === m.id)));
+}
+function npcDefaultSide(n){ return n && n.status === 'hostile' ? 'enemy' : 'ally'; }
+function toggleCombatantSide(id){
+  const p = getCombatant(id); if(!p || p.kind !== 'monster') return;
+  p.side = p.side === 'ally' ? 'enemy' : 'ally';
+  saveLiveSession();
+  renderCombatTracker();
+}
+function addNpcToCombat(npcId){
+  const n = (NPCS || []).find(x => x.id === npcId); if(!n) return;
+  const m = npcBestiaryEntry(npcId);
+  const hp = parseInt(document.getElementById(`npcpick-${npcId}-hp`)?.value) || (m && m.hpMax) || 10;
+  const ac = parseInt(document.getElementById(`npcpick-${npcId}-ac`)?.value) || (m && m.ac) || 12;
+  const side = document.getElementById(`npcpick-${npcId}-side`)?.value || npcDefaultSide(n);
+  LIVE_SESSION.combat.participants.push({
+    id: newId('cmb-npc-'+npcId), kind:'monster', refId: m ? m.id : 'adhoc', npcId, side,
+    name: n.name || npcId,
+    hp, hpMax: hp, ac, initiative: 0, conditions: [], actedThisRound: false
+  });
+  if(LIVE_SESSION.combat.active) sortByInitiative();
+  closeMonsterPicker();
+  saveLiveSession();
+  renderCombatTracker();
 }
 
 function addMonsterFromBestiary(monsterId, count){
@@ -931,6 +1018,11 @@ function promptConcentrationSave(p, dmg){
 /* ── UMBRALES DE HP DE MONSTRUOS ──
    Las habilidades/fases del bestiario mencionan disparadores ("cuando baja de 30 HP", "A ~12 HP").
    Al cruzar uno, se avisa en el stream con el texto correspondiente. */
+/* Ficha del Bestiario por id: MONSTERS (en vivo, incluye las fichas de NPC recién creadas) y, si no, el preset de arranque */
+function monsterById(id){
+  if(!id || id === 'adhoc') return null;
+  return (typeof MONSTERS !== 'undefined' && MONSTERS.find(x=>x.id===id)) || PRESET_MONSTERS.find(x=>x.id===id) || null;
+}
 function getMonsterPreset(p){
   if(!p || p.kind !== 'monster' || !p.refId || p.refId === 'adhoc') return null;
   return (typeof MONSTERS !== 'undefined' && MONSTERS.find(x=>x.id===p.refId)) || PRESET_MONSTERS.find(x=>x.id===p.refId) || null;
@@ -1171,18 +1263,19 @@ function getDefaultFormData(type){
     };
   }
   if(type==='conversation'){
+    const firstNpc = defaultLiveNpcId();
     return {
-      npcId: NPC_IDS[0],
+      npcId: firstNpc,
       otherName: '',
       context: '',
       exchanges: [
-        { speaker: NPC_IDS[0], speakerKind:'npc', text:'' }
+        { speaker: firstNpc, speakerKind:'npc', text:'' }
       ]
     };
   }
   // legacy alias — formularios antiguos quedan compatibles
   if(type==='npc'){
-    return { npcId: NPC_IDS[0], otherName:'', dialogue:'', reaction:'' };
+    return { npcId: defaultLiveNpcId(), otherName:'', dialogue:'', reaction:'' };
   }
   if(type==='combat'){
     return { subtype:'other', notes:'' };
@@ -1803,10 +1896,10 @@ function renderNoteForm(){
    playersFirst: el que actúa es un monstruo → los jugadores van primero. */
 function targetOptionsHTML(selectedId, playersFirst){
   const ps = LIVE_SESSION.combat.participants;
-  const mons = ps.filter(p=>p.kind==='monster' && p.hp>0);
-  const pcs  = ps.filter(p=>p.kind==='player' && !isDead(p));
-  const opt = p => `<option value="${p.id}" ${p.id===selectedId?'selected':''}>${liveEscape(getCombatantName(p))} — CA ${getCombatantAC(p)} · HP ${getCombatantHP(p)}${getCombatantHP(p)<=0?' · caído':''}</option>`;
-  const groups = playersFirst ? [['Jugadores', pcs], ['Otros', mons]] : [['Enemigos', mons], ['Aliados', pcs]];
+  const mons = ps.filter(p=>isFoe(p) && p.hp>0);
+  const pcs  = [...ps.filter(p=>p.kind==='player' && !isDead(p)), ...getAllyNpcs()];
+  const opt = p => `<option value="${p.id}" ${p.id===selectedId?'selected':''}>${liveEscape(getCombatantName(p))}${isAllyNpc(p)?' (NPC)':''} — CA ${getCombatantAC(p)} · HP ${getCombatantHP(p)}${getCombatantHP(p)<=0?' · caído':''}</option>`;
+  const groups = playersFirst ? [['Grupo y aliados', pcs], ['Enemigos', mons]] : [['Enemigos', mons], ['Grupo y aliados', pcs]];
   return `<option value="">— elegir objetivo —</option>` +
     groups.filter(g => g[1].length).map(([label, arr]) => `<optgroup label="${label}">${arr.map(opt).join('')}</optgroup>`).join('');
 }
@@ -2047,7 +2140,7 @@ function getCombatantSaveMod(p, stat){
     const profs = (CLASS_PRESETS[p.refId] && CLASS_PRESETS[p.refId].saveProfs) || [];
     return abilityMod(score) + (profs.includes(stat) ? getCharProfBonus(p.refId) : 0);
   }
-  const preset = PRESET_MONSTERS.find(m => m.id === p.refId);
+  const preset = monsterById(p.refId);
   if(preset && preset[stat] != null) return abilityMod(preset[stat]);
   return null;
 }
@@ -2275,9 +2368,9 @@ function renderSaveBlock(d, cfg){
   const dc = parseInt(d[N.dc]) || 0;
   const rolls = d[N.rolls] || {}, overrides = d[N.ovr] || {}, selected = d[N.targets] || [];
   const ps = LIVE_SESSION.combat.participants;
-  const enemies = ps.filter(p=>p.kind==='monster' && p.hp>0);
-  const allies  = ps.filter(p=>p.kind==='player' && !isDead(p));
-  const groups = cfg.playersFirst ? [['Jugadores', allies], ['Otros', enemies]] : [['Enemigos', enemies], ['Aliados (si quedan en el área)', allies]];
+  const enemies = ps.filter(p=>isFoe(p) && p.hp>0);
+  const allies  = [...ps.filter(p=>p.kind==='player' && !isDead(p)), ...getAllyNpcs()];
+  const groups = cfg.playersFirst ? [['Grupo y aliados', allies], ['Enemigos', enemies]] : [['Enemigos', enemies], ['Grupo y aliados (si quedan en el área)', allies]];
 
   const row = p => {
     const saveMod = getCombatantSaveMod(p, saveType);
@@ -2521,7 +2614,7 @@ function renderSleepSummary(d){
     ` <span class="muted">· sobran ${r.left}</span>`;
 }
 function renderSleepBlock(d, sp){
-  if(!Array.isArray(d.sleepTargets)) d.sleepTargets = getAliveMonsters().map(p => p.id);
+  if(!Array.isArray(d.sleepTargets)) d.sleepTargets = getAliveMonsters().filter(isFoe).map(p => p.id);
   const ps = LIVE_SESSION.combat.participants.filter(p => getCombatantHP(p) > 0);
   const pills = ps.map(p => `<button type="button" class="save-target-toggle${d.sleepTargets.includes(p.id)?' on':''}" onclick="toggleSleepTarget('${p.id}')">${liveEscape(getCombatantName(p))} <span class="muted" style="font-size:0.72rem">HP ${getCombatantHP(p)}</span></button>`).join(' ');
   return `<div class="spell-effect-block">
@@ -2577,7 +2670,7 @@ function renderBuffBlock(d, sp){
   } else {
     const max = buffMaxTargets(d, sp);
     const sel = d.buffTargets || [];
-    const cands = [...getHealTargets(), ...getAliveMonsters()];
+    const cands = [...getHealTargets(), ...getAliveMonsters().filter(isFoe)];
     const pills = cands.map(p => `<button type="button" class="save-target-toggle${sel.includes(p.id)?' on':''}" onclick="toggleListTarget('buffTargets','${p.id}')">${liveEscape(getCombatantName(p))}</button>`).join(' ');
     targetsHTML = `<div class="muted" style="font-size:0.75rem;margin:0.3rem 0">Objetivos <span class="${sel.length>max?'form-warn':''}">(${sel.length}/${max})</span>:</div><div class="buff-target-pills">${pills}</div>`;
   }
@@ -2942,7 +3035,7 @@ function selectWeapon(itemId){
 /* Cuando el usuario elige un ataque de monstruo */
 function selectMonsterAttack(attackIdx){
   const d = currentForm.data;
-  const monster = PRESET_MONSTERS.find(m=>m.id === d.monsterPresetId);
+  const monster = monsterById(d.monsterPresetId);
   if(!monster || !monster.attacks) return;
   const atk = monster.attacks[parseInt(attackIdx)];
   if(!atk) return;
@@ -2971,8 +3064,7 @@ function renderNpcForm(){
         <div class="form-row">
           <label>NPC</label>
           <select class="form-input" onchange="updateFormField('npcId', this.value)">
-            ${NPC_IDS.map(id=>`<option value="${id}" ${d.npcId===id?'selected':''}>${id.charAt(0).toUpperCase()+id.slice(1)}</option>`).join('')}
-            <option value="otro" ${d.npcId==='otro'?'selected':''}>Otro (NPC nuevo)</option>
+            ${npcOptionsHTML(d.npcId, '', `<option value="otro" ${d.npcId==='otro'?'selected':''}>Otro (NPC nuevo)</option>`)}
           </select>
         </div>
         ${d.npcId==='otro' ? `
@@ -3001,10 +3093,7 @@ function renderNpcForm(){
 function speakerOptions(selected){
   // selected es el valor `<kind>:<id>` (ej "npc:reynera", "char:rac", "narrator:narrator")
   const groups = [];
-  groups.push(`<optgroup label="NPCs">` +
-    NPC_IDS.map(id => `<option value="npc:${id}" ${selected==='npc:'+id?'selected':''}>${id.charAt(0).toUpperCase()+id.slice(1)}</option>`).join('') +
-    `<option value="npc:otro" ${selected==='npc:otro'?'selected':''}>Otro NPC (escribir nombre)</option>` +
-    `</optgroup>`);
+  groups.push(npcOptionsHTML(selected, 'npc:', `<option value="npc:otro" ${selected==='npc:otro'?'selected':''}>Otro NPC (escribir nombre)</option>`, true));
   groups.push(`<optgroup label="Personajes">` +
     CHARS.map(c => `<option value="char:${c}" ${selected==='char:'+c?'selected':''}>${c.charAt(0).toUpperCase()+c.slice(1)}</option>`).join('') +
     `</optgroup>`);
@@ -3092,9 +3181,7 @@ function renderConversationForm(){
         <div class="form-row">
           <label>NPC principal (para el título)</label>
           <select class="form-input" onchange="updateFormField('npcId', this.value)">
-            ${NPC_IDS.map(id=>`<option value="${id}" ${d.npcId===id?'selected':''}>${id.charAt(0).toUpperCase()+id.slice(1)}</option>`).join('')}
-            <option value="otro" ${d.npcId==='otro'?'selected':''}>Otro / NPC nuevo</option>
-            <option value="varios" ${d.npcId==='varios'?'selected':''}>Varios NPCs</option>
+            ${npcOptionsHTML(d.npcId, '', `<option value="otro" ${d.npcId==='otro'?'selected':''}>Otro / NPC nuevo</option><option value="varios" ${d.npcId==='varios'?'selected':''}>Varios NPCs</option>`)}
           </select>
         </div>
         ${d.npcId==='otro' ? `
@@ -3266,7 +3353,7 @@ function applyPostHitReactions(d, tp, hit, b, attacker){
 
 function renderNpcActionForm(){
   const d = currentForm.data;
-  const monster = PRESET_MONSTERS.find(m=>m.id === d.monsterPresetId);
+  const monster = monsterById(d.monsterPresetId);
   const actor = getCombatant(d.combatantId);
   const saveMode = isNpcSaveMode(d);
   const attackMode = d.actionType === 'attack-melee' || d.actionType === 'attack-ranged';
@@ -3293,7 +3380,7 @@ function renderNpcActionForm(){
       <div class="form-grid-halves">
         <div class="form-row">
           <label>Objetivo</label>
-          <select class="form-input" onchange="setSingleTarget(this.value)">${targetOptionsHTML(tid, true)}</select>
+          <select class="form-input" onchange="setSingleTarget(this.value)">${targetOptionsHTML(tid, !isAllyNpc(actor))}</select>
         </div>
         <div class="form-row">
           <label>CA</label>
@@ -3350,7 +3437,7 @@ function renderNpcActionForm(){
           <label><input type="checkbox" ${d.halfOnSave?'checked':''} onchange="updateFormField('halfOnSave', this.checked)"> Mitad de daño si pasan</label>
         </div>
       </div>
-      ${renderSaveBlock(d, { ns:'npc', playersFirst:true, halfOnSave:d.halfOnSave, showDamage:true })}`;
+      ${renderSaveBlock(d, { ns:'npc', playersFirst:!isAllyNpc(actor), halfOnSave:d.halfOnSave, showDamage:true })}`;
   }
 
   return `
@@ -4668,10 +4755,10 @@ function renderCombatTracker(){
         ? `onclick="combatantCardClick(event,'${p.refId}')"`
         : '';
       return `
-        <div class="combatant ${p.kind} ${acted?'has-acted':''} ${dead?'is-dead':''} ${down?'is-down':''} ${isWild?'is-wild-shape':''} ${isCurrent?'is-current':''}" ${cardClick}>
+        <div class="combatant ${p.kind} ${isAllyNpc(p)?'is-ally':''} ${acted?'has-acted':''} ${dead?'is-dead':''} ${down?'is-down':''} ${isWild?'is-wild-shape':''} ${isCurrent?'is-current':''}" ${cardClick}>
           <div class="combatant-row1">
             <input class="combatant-init dm-only" type="number" value="${p.initiative||0}" title="Iniciativa" onchange="setCombatantInit('${p.id}', this.value)">
-            <span class="combatant-name">${isCurrent?'▶ ':''}${liveEscape(getCombatantName(p))}${p.kind==='player'?' <em>(Pj)</em>':''}${rageBadge}${recklessBadge}</span>
+            <span class="combatant-name">${isCurrent?'▶ ':''}${liveEscape(getCombatantName(p))}${p.kind==='player'?' <em>(Pj)</em>':''}${p.kind==='monster' && (p.npcId || p.side==='ally') ? ` <button class="combatant-side ${p.side==='ally'?'is-ally':'is-enemy'} dm-only" onclick="event.stopPropagation();toggleCombatantSide('${p.id}')" title="Cambiar de bando">${p.npcId?'NPC ':''}${p.side==='ally'?'aliado':'enemigo'}</button>` : ''}${rageBadge}${recklessBadge}</span>
             <div class="combatant-action-btns dm-only">${actionBtn}</div>
             <span class="dm-only">${lootBtn}</span>
             <button class="combatant-del dm-only" onclick="removeCombatant('${p.id}')" title="Sacar del combate">✕</button>
@@ -4704,17 +4791,52 @@ function renderCombatTracker(){
 
   // Monster picker (si está abierto)
   if(pickerEl){
+    // Secciones: "📍 <lugar>" primero (si el header tiene lugar), después el resto
+    const pickSections = (split, rowFn, emptyHere) => {
+      const { scope, here, rest } = split;
+      if(!scope) return rest.map(rowFn).join('');
+      return `<div class="pick-section-title">📍 ${liveEscape(scope.name)}</div>` +
+        (here.length ? here.map(rowFn).join('') : `<div class="muted pick-empty">${emptyHere}</div>`) +
+        (rest.length ? `<div class="pick-section-title">Resto</div>${rest.map(rowFn).join('')}` : '');
+    };
     if(currentMonsterPickerOpen){
-      pickerEl.innerHTML = `
-        <div class="monster-picker-box">
-          <div class="form-title">Elegir del Bestiario</div>
-          ${MONSTERS.filter(m=>m.showInLive!==false).map(m=>`
+      const monRow = m => `
             <div class="monster-pick-row">
               <span class="monster-pick-name">${liveEscape(m.name)} <em class="muted">(${m.size} ${m.type}, CR ${m.cr}, HP ${m.hpMax}, CA ${m.ac})</em></span>
               <label class="monster-pick-count">cant: <input type="number" min="1" max="20" value="1" id="pick-${m.id}-count"></label>
               <button class="btn-small" onclick="addMonsterFromBestiary('${m.id}', document.getElementById('pick-${m.id}-count').value)">+ Agregar</button>
-            </div>
-          `).join('')}
+            </div>`;
+      pickerEl.innerHTML = `
+        <div class="monster-picker-box">
+          <div class="form-title">Elegir del Bestiario</div>
+          ${pickSections(splitByLiveLoc(MONSTERS.filter(m=>m.showInLive!==false && !isNpcStatBlock(m))), monRow,
+            'Ningún monstruo asociado a este lugar (se asocian en Campaña → Lugares → 🔎).')}
+          <div class="form-btns"><button class="btn-cancel" onclick="closeMonsterPicker()">Cerrar</button></div>
+        </div>
+      `;
+      pickerEl.classList.add('show');
+    } else if(currentNpcPickerOpen){
+      const inCombat = new Set(cmb.participants.map(p => p.npcId).filter(Boolean));
+      const npcRow = n => {
+        const m = npcBestiaryEntry(n.id);
+        return `
+            <div class="monster-pick-row">
+              <span class="monster-pick-name">${liveEscape(n.icon||'')} ${liveEscape(n.name||n.id)} <em class="muted">${liveEscape(n.role||'')}${m ? ' · ⚔ ficha de combate' : ' · sin ficha (HP/CA a mano)'}${inCombat.has(n.id) ? ' · ya en combate' : ''}</em></span>
+              <label class="monster-pick-count">HP <input type="number" min="1" value="${m ? m.hpMax : 10}" id="npcpick-${n.id}-hp"></label>
+              <label class="monster-pick-count">CA <input type="number" min="1" value="${m ? m.ac : 12}" id="npcpick-${n.id}-ac"></label>
+              <select class="monster-pick-side" id="npcpick-${n.id}-side">
+                <option value="ally" ${npcDefaultSide(n)==='ally'?'selected':''}>Aliado</option>
+                <option value="enemy" ${npcDefaultSide(n)==='enemy'?'selected':''}>Enemigo</option>
+              </select>
+              <button class="btn-small" onclick="addNpcToCombat('${n.id}')">+ Agregar</button>
+            </div>`;
+      };
+      pickerEl.innerHTML = `
+        <div class="monster-picker-box">
+          <div class="form-title">Agregar NPC al combate</div>
+          <p class="muted" style="font-size:0.78rem;margin:0 0 0.4rem">Entra como combatiente con HP y CA propios; actúa con el form de acción de monstruo/NPC.</p>
+          ${pickSections(splitByLiveLoc(liveNpcsSorted().filter(n => !liveNpcIsDead(n))), npcRow,
+            'Ningún NPC asociado a este lugar.')}
           <div class="form-btns"><button class="btn-cancel" onclick="closeMonsterPicker()">Cerrar</button></div>
         </div>
       `;

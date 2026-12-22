@@ -73,7 +73,10 @@ function renderMonsters(){
   list.appendChild(header);
 
   MONSTERS.forEach((m,i) => {
-    if(activeFilter !== 'all' && m.type !== activeFilter) return;
+    // NPCs: fichas de combate de NPCs (npcId). El resto de los filtros no las muestra.
+    const isNpc = typeof isNpcStatBlock === 'function' && isNpcStatBlock(m);
+    if(activeFilter === 'npc'){ if(!isNpc) return; }
+    else if(activeFilter !== 'all' && (isNpc || m.type !== activeFilter)) return;
     if(search && !m.name.toLowerCase().includes(search) && !m.type.toLowerCase().includes(search)) return;
 
     const isExp = expandedMonster === m.id;
@@ -235,7 +238,7 @@ function filterMonsters(){renderMonsters()}
 function setFilter(f){
   activeFilter=f;
   document.querySelectorAll('.bst-filter').forEach(b=>b.classList.remove('on'));
-  const map={'all':'filt-all','Bestia':'filt-bestia','Monstruosidad':'filt-monstruo','Humanoide':'filt-humanoide'};
+  const map={'all':'filt-all','Bestia':'filt-bestia','Monstruosidad':'filt-monstruo','Humanoide':'filt-humanoide','npc':'filt-npc'};
   const el=document.getElementById(map[f]);
   if(el)el.classList.add('on');
   renderMonsters();

@@ -393,12 +393,13 @@ function locGather(id){
   const viaOf = x => { const ids = locIdsOf(x); return ids.includes(id) ? id : scope.find(s => ids.includes(s)); };
   const npcs = (typeof NPCS !== 'undefined' ? NPCS : []).map(n => ({ n, via: viaOf(n) })).filter(x => x.via);
   const events = CAMPAIGN.events.map(e => ({ e, via: viaOf(e) })).filter(x => x.via);
-  return { npcs, events };
+  const monsters = (typeof MONSTERS !== 'undefined' ? MONSTERS : []).map(m => ({ m, via: viaOf(m) })).filter(x => x.via);
+  return { npcs, events, monsters };
 }
 function locCountsLabel(id){
-  const { npcs, events } = locGather(id);
+  const { npcs, events, monsters } = locGather(id);
   const possible = events.filter(x => x.e.status !== 'done').length;
-  return `👤 ${npcs.length} · 📜 ${possible} posible${possible===1?'':'s'}`;
+  return `👤 ${npcs.length} · 👹 ${monsters.length} · 📜 ${possible} posible${possible===1?'':'s'}`;
 }
 const npcIsDead = n => /†/.test(n.statusLabel || '');
 // "Sin lugar fijo": NPCs sin ningún lugar válido y eventos pendientes sin lugar (pueden pasar en cualquier lado)
@@ -459,6 +460,19 @@ function _locNpcCard({ n, via }, unplaced){
     ${text ? `<div class="loc-text clamp" onclick="this.classList.toggle('clamp')" title="Click para ver todo">${escapeAttr(text)}</div>` : ''}
   </div>`;
 }
+function _locMonsterCard({ m, via }){
+  const action = via === LOC_MODAL_ID ? `<button class="loc-x" onclick="locDissociate('monster','${m.id}')" title="Quitar de este lugar">✕</button>` : '';
+  const meta = [m.size, m.type].filter(Boolean).join(' ');
+  return `<div class="loc-npc loc-monster">
+    <div class="loc-npc-top">
+      <span class="loc-npc-icon">👹</span>
+      <span class="loc-npc-name">${escapeAttr(m.name||m.id)}</span>
+      ${action}
+    </div>
+    <div class="loc-npc-role">${escapeAttr(meta)}${meta?' · ':''}CR ${escapeAttr(m.cr||'?')} · HP ${escapeAttr(m.hpMax??'?')} · CA ${escapeAttr(m.ac??'?')}</div>
+    <div class="loc-npc-tags">${_locViaTag(via)}</div>
+  </div>`;
+}
 function _locEventItem({ e, via }, unplaced){
   const ses = e.session ? (/^\d+$/.test(String(e.session)) ? 'S'+e.session : e.session) : '';
   const action = unplaced
@@ -482,7 +496,8 @@ function renderLocationModal(){
   if(!box || !l) return;
   const ancestors = locAncestors(l);
   const children = locChildren(l.id);
-  const { npcs, events } = locGather(l.id);
+  const { npcs, events, monsters } = locGather(l.id);
+  monsters.sort((a, b) => ((a.via === l.id ? 0 : 1) - (b.via === l.id ? 0 : 1)) || String(a.m.name).localeCompare(String(b.m.name), 'es'));
   // Vivos primero; los muertos quedan al final, atenuados (siguen siendo parte de la historia del lugar)
   npcs.sort((a, b) => (npcIsDead(a.n) - npcIsDead(b.n)) || ((a.via === l.id ? 0 : 1) - (b.via === l.id ? 0 : 1)));
   const possible = events.filter(x => x.e.status !== 'done')
@@ -494,6 +509,10 @@ function renderLocationModal(){
   const npcOpts = (typeof NPCS !== 'undefined' ? NPCS : []).filter(n => !directNpcIds.has(n.id))
     .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'))
     .map(n => `<option value="${escapeAttr(n.id)}">${escapeAttr(n.name)}${locIdsOf(n).length ? '' : ' (sin lugar)'}</option>`).join('');
+  const directMonIds = new Set(monsters.filter(x => x.via === l.id).map(x => x.m.id));
+  const monOpts = (typeof MONSTERS !== 'undefined' ? MONSTERS : []).filter(m => !directMonIds.has(m.id))
+    .slice().sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'))
+    .map(m => `<option value="${escapeAttr(m.id)}">${escapeAttr(m.name)}${locIdsOf(m).length ? '' : ' (sin lugar)'}</option>`).join('');
   const directEvtIds = new Set(events.filter(x => x.via === l.id).map(x => x.e.id));
   const evtOpts = CAMPAIGN.events.filter(e => !directEvtIds.has(e.id))
     .map(e => `<option value="${escapeAttr(e.id)}">${e.status==='done'?'✓ ':''}${escapeAttr(e.title||e.id)}</option>`).join('');
@@ -501,7 +520,7 @@ function renderLocationModal(){
   const childChips = children.map(c => {
     const g = locGather(c.id);
     const p = g.events.filter(x => x.e.status !== 'done').length;
-    return `<button class="loc-sub-chip" onclick="openLocationModal('${c.id}')">${escapeAttr(c.name)} <span>👤 ${g.npcs.length} · 📜 ${p}</span></button>`;
+    return `<button class="loc-sub-chip" onclick="openLocationModal('${c.id}')">${escapeAttr(c.name)} <span>👤 ${g.npcs.length} · 👹 ${g.monsters.length} · 📜 ${p}</span></button>`;
   }).join('');
 
   box.innerHTML = `
@@ -521,6 +540,14 @@ function renderLocationModal(){
         <select class="loc-add-select" onchange="locAssociate('npc',this.value)"><option value="">+ Asociar NPC…</option>${npcOpts}</select>
       </div>
       ${npcs.length ? `<div class="loc-npc-grid">${npcs.map(x => _locNpcCard(x)).join('')}</div>` : '<p class="loc-empty">Ningún NPC asociado todavía.</p>'}
+    </div>
+
+    <div class="loc-sec">
+      <div class="loc-sec-head">
+        <span class="loc-sec-title">Monstruos (${monsters.length})</span>
+        <select class="loc-add-select" onchange="locAssociate('monster',this.value)"><option value="">+ Asociar monstruo…</option>${monOpts}</select>
+      </div>
+      ${monsters.length ? `<div class="loc-npc-grid">${monsters.map(x => _locMonsterCard(x)).join('')}</div>` : '<p class="loc-empty">Ningún monstruo asociado todavía. Los asociados aparecen primero al agregar monstruos en la Sesión Live.</p>'}
     </div>
 
     <div class="loc-sec">
@@ -545,11 +572,14 @@ function renderLocationModal(){
 }
 
 function _locTarget(kind, id){
-  return kind === 'npc' ? (typeof NPCS !== 'undefined' ? NPCS : []).find(n => n.id === id) : CAMPAIGN.events.find(e => e.id === id);
+  if(kind === 'npc') return (typeof NPCS !== 'undefined' ? NPCS : []).find(n => n.id === id);
+  if(kind === 'monster') return (typeof MONSTERS !== 'undefined' ? MONSTERS : []).find(m => m.id === id);
+  return CAMPAIGN.events.find(e => e.id === id);
 }
 function _locPersist(kind, item){
   const body = { locationIds: item.locationIds };
   if(kind === 'npc') return _put(`/api/npcs/${item.id}`, body);
+  if(kind === 'monster'){ if(typeof saveMonsters === 'function') saveMonsters(); return _put(`/api/monsters/${item.id}`, body); }
   if(_isNew[item.id]) return Promise.resolve();   // evento sin guardar: viaja con su primer POST
   return _put(`${API.events}/${item.id}`, body);
 }
