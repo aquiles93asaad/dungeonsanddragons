@@ -1,0 +1,307 @@
+{
+  ".claude/launch.json": {
+    "mtime": 1781294365.157044,
+    "ast_hash": "9e3154ad27c438caec1b3cead99f1c31",
+    "semantic_hash": "9e3154ad27c438caec1b3cead99f1c31"
+  },
+  "db/connect.js": {
+    "mtime": 1780423058.4389734,
+    "ast_hash": "509d5770028a2c3706220631cab410ea",
+    "semantic_hash": "509d5770028a2c3706220631cab410ea"
+  },
+  "db/seed.js": {
+    "mtime": 1782681417.063096,
+    "ast_hash": "68065804146af509a9c8d22f68a7aba9",
+    "semantic_hash": ""
+  },
+  "db/seedStory.js": {
+    "mtime": 1780424110.10837,
+    "ast_hash": "b40e9f3992039dc8d363c52e58a9d77a",
+    "semantic_hash": "b40e9f3992039dc8d363c52e58a9d77a"
+  },
+  "middleware/requireDM.js": {
+    "mtime": 1780427377.782884,
+    "ast_hash": "04a3076361cdfa496b4784d833d83a92",
+    "semantic_hash": "04a3076361cdfa496b4784d833d83a92"
+  },
+  "middleware/requirePlayer.js": {
+    "mtime": 1780429300.340807,
+    "ast_hash": "f70c434eb13c17a0b87e1d332d17c298",
+    "semantic_hash": "f70c434eb13c17a0b87e1d332d17c298"
+  },
+  "models/CampaignEvent.js": {
+    "mtime": 1781221029.7178175,
+    "ast_hash": "197a70319e50a360eb47d0ead4958427",
+    "semantic_hash": "197a70319e50a360eb47d0ead4958427"
+  },
+  "models/CampaignLocation.js": {
+    "mtime": 1781221038.4427233,
+    "ast_hash": "b3cb6fc67967ef0f374ec7a72f99bcca",
+    "semantic_hash": "b3cb6fc67967ef0f374ec7a72f99bcca"
+  },
+  "models/CampaignState.js": {
+    "mtime": 1793400140.2878928,
+    "ast_hash": "76fb39327d69b4bf94f8861a94c200f9",
+    "semantic_hash": ""
+  },
+  "models/CampaignThread.js": {
+    "mtime": 1781221034.4263723,
+    "ast_hash": "529e0c79a89f15fb31ff8d0e86cde797",
+    "semantic_hash": "529e0c79a89f15fb31ff8d0e86cde797"
+  },
+  "models/ClassPreset.js": {
+    "mtime": 1780423129.2156394,
+    "ast_hash": "f4ff1e5fe1fc1cb9e00d0d2498247b42",
+    "semantic_hash": "f4ff1e5fe1fc1cb9e00d0d2498247b42"
+  },
+  "models/Condition.js": {
+    "mtime": 1780423102.996477,
+    "ast_hash": "335313e50bce494d07a3c866d03b71dd",
+    "semantic_hash": "335313e50bce494d07a3c866d03b71dd"
+  },
+  "models/Item.js": {
+    "mtime": 1780428190.3364246,
+    "ast_hash": "1bf35f386a78d7986b30c5acc85b9517",
+    "semantic_hash": "1bf35f386a78d7986b30c5acc85b9517"
+  },
+  "models/Monster.js": {
+    "mtime": 1781301104.9265008,
+    "ast_hash": "3cf42366fe38f69ae68413a57cb6ebf0",
+    "semantic_hash": ""
+  },
+  "models/Npc.js": {
+    "mtime": 1780423106.5989847,
+    "ast_hash": "f7ddff3c9641e25d6ea73ae5d39dffb2",
+    "semantic_hash": "f7ddff3c9641e25d6ea73ae5d39dffb2"
+  },
+  "models/Player.js": {
+    "mtime": 1780423148.4754813,
+    "ast_hash": "b4f1dd9349d26a63e8f7605f9aceaeea",
+    "semantic_hash": "b4f1dd9349d26a63e8f7605f9aceaeea"
+  },
+  "models/Session.js": {
+    "mtime": 1780423133.6585977,
+    "ast_hash": "6ddd6d7a243b6e07d3c9474a77b440fd",
+    "semantic_hash": "6ddd6d7a243b6e07d3c9474a77b440fd"
+  },
+  "models/Story.js": {
+    "mtime": 1780423137.995212,
+    "ast_hash": "a6f0bdedd868dd5f2ee48fd1d091a84c",
+    "semantic_hash": "a6f0bdedd868dd5f2ee48fd1d091a84c"
+  },
+  "models/StoryAct.js": {
+    "mtime": 1780424065.783663,
+    "ast_hash": "c7659632fa2266f2fedcedf0b73e11cc",
+    "semantic_hash": "c7659632fa2266f2fedcedf0b73e11cc"
+  },
+  "models/StoryChapter.js": {
+    "mtime": 1780424061.124647,
+    "ast_hash": "9750b2d40150996bba7fa4f396bd8343",
+    "semantic_hash": "9750b2d40150996bba7fa4f396bd8343"
+  },
+  "package.json": {
+    "mtime": 1780559042.4680088,
+    "ast_hash": "e53fec257db03fdf4e77c324c19c8968",
+    "semantic_hash": "e53fec257db03fdf4e77c324c19c8968"
+  },
+  "public/js/abilities.js": {
+    "mtime": 1793405640.353112,
+    "ast_hash": "991b2cc530ef7087006895657638c861",
+    "semantic_hash": ""
+  },
+  "public/js/bestiary.js": {
+    "mtime": 1781301165.8632164,
+    "ast_hash": "d50df940fd20767593636167206d3e5a",
+    "semantic_hash": ""
+  },
+  "public/js/campaign.js": {
+    "mtime": 1781286312.9749749,
+    "ast_hash": "a1f40851f99d0fc664e5c33723acb25b",
+    "semantic_hash": "a1f40851f99d0fc664e5c33723acb25b"
+  },
+  "public/js/characters.js": {
+    "mtime": 1782544771.5648463,
+    "ast_hash": "2d84a11fbf5640fc87e861b29f5a724e",
+    "semantic_hash": ""
+  },
+  "public/js/data.js": {
+    "mtime": 1782680046.8123295,
+    "ast_hash": "405165fb658c748892f8dffb78a27e8c",
+    "semantic_hash": ""
+  },
+  "public/js/dm-auth.js": {
+    "mtime": 1780430852.7421553,
+    "ast_hash": "8e65e93df3e8e9cc80abf793ac4ae2bf",
+    "semantic_hash": "8e65e93df3e8e9cc80abf793ac4ae2bf"
+  },
+  "public/js/images.js": {
+    "mtime": 1780139273.1052067,
+    "ast_hash": "0ed53fed05aff8a891c489a5e354387e",
+    "semantic_hash": "0ed53fed05aff8a891c489a5e354387e"
+  },
+  "public/js/init.js": {
+    "mtime": 1793400143.5599375,
+    "ast_hash": "af086de6bd6a4f942dcff5dda28d547d",
+    "semantic_hash": ""
+  },
+  "public/js/items.js": {
+    "mtime": 1781307153.078017,
+    "ast_hash": "6f5cbd6c6b82bbcbfa5611fbee699f0f",
+    "semantic_hash": ""
+  },
+  "public/js/live.js": {
+    "mtime": 1793405923.3277848,
+    "ast_hash": "b87ce9606f50505c6a12f719a0857498",
+    "semantic_hash": ""
+  },
+  "public/js/money.js": {
+    "mtime": 1780428894.0490606,
+    "ast_hash": "8568a4e8d178982b0d242562ad2ce3f7",
+    "semantic_hash": "8568a4e8d178982b0d242562ad2ce3f7"
+  },
+  "public/js/navigation.js": {
+    "mtime": 1781307557.325773,
+    "ast_hash": "ef49120a2d09d1a35c84fa4e32091693",
+    "semantic_hash": ""
+  },
+  "public/js/npcs.js": {
+    "mtime": 1781307113.9763129,
+    "ast_hash": "2d87d86f6824b138b57bdeaa71a13470",
+    "semantic_hash": ""
+  },
+  "public/js/overview.js": {
+    "mtime": 1782679349.3632143,
+    "ast_hash": "16f46db9bec32d5cb195b04c57e90ed4",
+    "semantic_hash": ""
+  },
+  "public/js/players.js": {
+    "mtime": 1780430868.4210527,
+    "ast_hash": "0630234e1ee34350d2622a767547c780",
+    "semantic_hash": "0630234e1ee34350d2622a767547c780"
+  },
+  "public/js/socket-client.js": {
+    "mtime": 1781295956.4517076,
+    "ast_hash": "b4fc022bb0bdf4aa95ed75190330e8fe",
+    "semantic_hash": "b4fc022bb0bdf4aa95ed75190330e8fe"
+  },
+  "public/js/storage.js": {
+    "mtime": 1793400098.1314452,
+    "ast_hash": "25287756cd52f634bb67a4df46b0a239",
+    "semantic_hash": ""
+  },
+  "routes/api.js": {
+    "mtime": 1781221045.6214635,
+    "ast_hash": "cd7340ffe24e9a704104256df8c87307",
+    "semantic_hash": "cd7340ffe24e9a704104256df8c87307"
+  },
+  "routes/auth.js": {
+    "mtime": 1780430317.113799,
+    "ast_hash": "74cb44387435be98af638ad5a02a7720",
+    "semantic_hash": "74cb44387435be98af638ad5a02a7720"
+  },
+  "routes/crudFactory.js": {
+    "mtime": 1781221054.3704185,
+    "ast_hash": "ccec955b2a8cb47445c4202e87364ab8",
+    "semantic_hash": "ccec955b2a8cb47445c4202e87364ab8"
+  },
+  "server.js": {
+    "mtime": 1793400141.8524427,
+    "ast_hash": "16ab62dbb66bbf0216264b97339ee52c",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1793405984.639827,
+    "ast_hash": "01ac000a494e745722de3e47f6f96540",
+    "semantic_hash": ""
+  },
+  "public/CLAUDE.md": {
+    "mtime": 1780391293.4874444,
+    "ast_hash": "b5744fb6a276939853fa2021a039ef86",
+    "semantic_hash": "b5744fb6a276939853fa2021a039ef86"
+  },
+  "public/index.html": {
+    "mtime": 1782679387.0896363,
+    "ast_hash": "bdd89ee9095738ea470c19946583cf34",
+    "semantic_hash": ""
+  },
+  "render.yaml": {
+    "mtime": 1780559048.5140162,
+    "ast_hash": "d5e1003cd7cb7216ecf8fe19f8b8b806",
+    "semantic_hash": "d5e1003cd7cb7216ecf8fe19f8b8b806"
+  },
+  "db/fixSessionDates.js": {
+    "mtime": 1781286199.736062,
+    "ast_hash": "b0bba0ef3dccdd285b6813260a2831f5",
+    "semantic_hash": "b0bba0ef3dccdd285b6813260a2831f5"
+  },
+  "db/fixStoryActsS3.js": {
+    "mtime": 1781220148.5118291,
+    "ast_hash": "2180ea7e0ba8618ec644efb50cfe137a",
+    "semantic_hash": "2180ea7e0ba8618ec644efb50cfe137a"
+  },
+  "db/reorderEvents.js": {
+    "mtime": 1781285148.2344925,
+    "ast_hash": "77c29d4889547209f260c172522f541b",
+    "semantic_hash": "77c29d4889547209f260c172522f541b"
+  },
+  "db/updateS2S3.js": {
+    "mtime": 1781219889.8048172,
+    "ast_hash": "ae8b29a4656f4d125f1a006712cba170",
+    "semantic_hash": "ae8b29a4656f4d125f1a006712cba170"
+  },
+  "public/js/story.js": {
+    "mtime": 1782679169.79029,
+    "ast_hash": "245398c0731081f913e8c5e1f644323f",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1782532898.009529,
+    "ast_hash": "3af33fd7e52e050ec1386fd69f1c58dd",
+    "semantic_hash": ""
+  },
+  ".claude/settings.local.json": {
+    "mtime": 1793399891.6844378,
+    "ast_hash": "9fea22a7ecf2729ecfc38320babb22fb",
+    "semantic_hash": ""
+  },
+  "db/seed-data/campaign-events.js": {
+    "mtime": 1781304162.093179,
+    "ast_hash": "56f50df9c4514bc74ee1ad9c98b60eef",
+    "semantic_hash": ""
+  },
+  "db/seed-data/campaign-locations.js": {
+    "mtime": 1781304162.1007035,
+    "ast_hash": "7173c143436b009e7f57086cf6cbc9b4",
+    "semantic_hash": ""
+  },
+  "db/seed-data/campaign-threads.js": {
+    "mtime": 1781304162.0972989,
+    "ast_hash": "eeffd8149a5a28d09469961160eb66b0",
+    "semantic_hash": ""
+  },
+  "db/seed-data/class-presets.js": {
+    "mtime": 1793405737.1427395,
+    "ast_hash": "a60b4a7cbde33a11879d7dd09bac7c36",
+    "semantic_hash": ""
+  },
+  "db/seed-data/conditions.js": {
+    "mtime": 1781304387.2957273,
+    "ast_hash": "178632d11ab7965fc29c8ccf5be3c60d",
+    "semantic_hash": ""
+  },
+  "db/seed-data/items.js": {
+    "mtime": 1781305759.7726848,
+    "ast_hash": "060710eef729fc95003a35ec9012acb0",
+    "semantic_hash": ""
+  },
+  "db/seed-data/monsters.js": {
+    "mtime": 1781305912.062615,
+    "ast_hash": "9142a17744153e47e5125b124ceb4b53",
+    "semantic_hash": ""
+  },
+  "db/seed-data/npcs.js": {
+    "mtime": 1781304320.9350154,
+    "ast_hash": "40e6547c116e43035d81463b4e41d430",
+    "semantic_hash": ""
+  }
+}
